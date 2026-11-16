@@ -1,0 +1,10 @@
+# Versions used for the released models (Python 3.12, CPU).
+# fairchem-core pulls in torch; install it first or let pip resolve it.
+fairchem-core==2.25.0
+torch==2.13.0
+ase==3.29.0
+rdkit==2026.9.2
+numpy==2.4.6
+scipy==1.18.1
+huggingface_hub==2.4.0
+pytest==9.2.0

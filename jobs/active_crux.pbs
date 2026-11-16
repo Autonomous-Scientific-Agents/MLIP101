@@ -1,0 +1,15 @@
+#!/bin/bash
+# Submit from the repo root: qsub -A <allocation> -v VAR=...,VAR2=... jobs/<this>.pbs
+#PBS -q workq
+#PBS -l select=1:ncpus=256
+#PBS -l walltime=03:00:00
+#PBS -l filesystems=home:eagle
+#PBS -j oe
+# Active-learning slice on one Crux node. Pass OUT, MAIN, COMMITTEE (space-separated), OFFSET, NSEEDS.
+cd "${PBS_O_WORKDIR:?submit from the repo root}"
+source env.sh
+export TORCHINDUCTOR_CACHE_DIR=$PWD/.inductor_cache
+echo "host $(hostname) offset $OFFSET start $(date)"
+python teacher/active.py $OUT --main $MAIN --committee $COMMITTEE --offset $OFFSET --n_seeds $NSEEDS \
+  --workers ${WORKERS:-80} > logs/pbs/active_${OFFSET}.log 2>&1
+echo "done $(date)"

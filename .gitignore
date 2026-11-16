@@ -1,0 +1,25 @@
+# environment / caches
+.venv/
+.inductor_cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+# large or regenerable artifacts (models are on Hugging Face)
+labels/
+runs/
+logs/
+hf_release/
+data/raw/
+data/pool/
+data/pool_v2/*.npz
+data/pool_v2/*.log
+*.o[0-9]*
+*.e[0-9]*
+# secrets
+.bash_secrets
+*.token
+.env
+# early exploratory benchmarks (obsolete API; superseded by bench/latency.py)
+bench/bench_*.py
+teacher/bench_pool.py
+teacher/bench_uma.py

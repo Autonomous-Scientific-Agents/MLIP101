@@ -1,0 +1,17 @@
+#!/bin/bash
+# Submit from the repo root: qsub -A <allocation> -v VAR=...,VAR2=... jobs/<this>.pbs
+#PBS -q workq
+#PBS -l select=1:ncpus=256
+#PBS -l walltime=12:00:00
+#PBS -l filesystems=home:eagle
+#PBS -j oe
+# One-node data-parallel student training. Pass NAME and ARGS (train.py args) via qsub -v.
+# 32 ranks x 4 threads = 128 cores: training is per-step latency bound; more ranks shrink
+# per-rank work below the efficient size (see bench), so keep the rest for data loading slack.
+cd "${PBS_O_WORKDIR:?submit from the repo root}"
+source env.sh
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 TORCHINDUCTOR_CACHE_DIR=$PWD/.inductor_cache
+echo "host $(hostname) start $(date) args: $ARGS"
+torchrun --standalone --nproc_per_node ${NPROC:-32} student/train.py --out runs/$NAME --threads 4 $ARGS \
+  > logs/train_$NAME.log 2>&1
+echo "done $(date)"
