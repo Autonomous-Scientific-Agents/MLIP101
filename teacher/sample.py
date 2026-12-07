@@ -53,8 +53,8 @@ def sample_seed(smi, seed, n_conf=3, n_opt=40, n_disp=15):
     AllChem.MMFFOptimizeMoleculeConfs(m, maxIters=200)
     # fixed composition for this seed -> UMA merged+compiled fast path (~2x faster per call;
     # re-setup is ~7 s once the inductor cache is warm)
-    from teacher.uma import Teacher
-    T = Teacher(threads=1, settings="multigpu")
+    from teacher.factory import make_teacher
+    T = make_teacher(fixed_composition=True)
     frames = []
     for cid in cids:
         a = Atoms([x.GetAtomicNum() for x in m.GetAtoms()], positions=m.GetConformer(cid).GetPositions())

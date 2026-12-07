@@ -1,0 +1,9 @@
+PaiNN students distilled from OrbMol, for small organic molecules
+https://github.com/Autonomous-Scientific-Agents/MLIP101
+
+The model weights were trained on energies and forces computed with OrbMol
+(orb-v3-conservative-omol), Copyright 2024 Orbital Materials, Inc., licensed under the
+Apache License, Version 2.0. https://github.com/orbital-materials/orb-models
+
+Training geometries come from the MAD-CORE dataset (CC-BY 4.0, Materials Cloud) and from RDKit
+conformers of ChEMBL molecules (ChEMBL is CC-BY-SA 3.0, EMBL-EBI).

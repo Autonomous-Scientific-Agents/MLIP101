@@ -17,8 +17,8 @@ _T = None
 
 def _init():
     global _T
-    from teacher.uma import Teacher
-    _T = Teacher(threads=1)
+    from teacher.factory import make_teacher
+    _T = make_teacher()
 
 
 def _work(job):

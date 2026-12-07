@@ -5,12 +5,12 @@
 #PBS -l walltime=01:30:00
 #PBS -l filesystems=home:eagle
 #PBS -j oe
-# Teacher sampling of one seed slice on one Crux node. Pass OFFSET and NSEEDS via qsub -v.
+# Teacher sampling of one seed slice on one Crux node. Pass OFFSET, NSEEDS [, OUT, TAG, ENVSCRIPT] via qsub -v.
 cd "${PBS_O_WORKDIR:?submit from the repo root}"
-source env.sh
+source "${ENVSCRIPT:-env.sh}"   # env-orb.sh for the OrbMol teacher
 export TORCHINDUCTOR_CACHE_DIR=$PWD/.inductor_cache
 echo "host $(hostname) offset $OFFSET n $NSEEDS start $(date)"
-python teacher/sample.py data/pool_v2/chembl_seeds.smi labels/chembl_opt \
+python teacher/sample.py data/pool_v2/chembl_seeds.smi ${OUT:-labels/chembl_opt} \
   --workers ${WORKERS:-80} --offset $OFFSET --n_seeds $NSEEDS \
-  > logs/pbs/sample_${OFFSET}.log 2>&1
+  > logs/pbs/sample_${TAG:-}${OFFSET}.log 2>&1
 echo "done $(date)"; free -g | head -2

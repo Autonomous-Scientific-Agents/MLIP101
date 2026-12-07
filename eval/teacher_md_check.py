@@ -17,9 +17,9 @@ def run(job):
     from ase.md.velocitydistribution import MaxwellBoltzmannDistribution
     from ase.calculators.calculator import Calculator, all_changes
     from eval.md_opt import bonds, embed
-    from teacher.uma import Teacher
+    from teacher.factory import make_teacher
     Z, R = embed(smi, k)
-    Tch = Teacher(threads=1, settings="multigpu")
+    Tch = make_teacher(fixed_composition=True)
 
     class TC(Calculator):
         implemented_properties = ["energy", "forces"]

@@ -15,13 +15,13 @@ from ase.optimize import BFGS
 
 
 class TeacherCalculator(Calculator):
-    """ASE wrapper for UMA (omol, neutral singlet). One instance per composition is fastest."""
+    """ASE wrapper for the teacher (MLIP_TEACHER, default UMA; neutral singlet). One instance per composition is fastest for UMA."""
     implemented_properties = ["energy", "forces"]
 
-    def __init__(self, name="uma-s-1p2p1", settings="multigpu", charge=0, spin=1, **kw):
+    def __init__(self, name=None, charge=0, spin=1, **kw):
         super().__init__(**kw)
-        from teacher.uma import Teacher
-        self.T = Teacher(name=name, threads=1, settings=settings)
+        from teacher.factory import make_teacher
+        self.T = make_teacher(fixed_composition=True, name=name)  # MLIP_TEACHER if name is None
         self.charge, self.spin = charge, spin
 
     def calculate(self, atoms=None, properties=("energy",), system_changes=all_changes):

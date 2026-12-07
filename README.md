@@ -60,6 +60,16 @@ MD stability uses `eval/md_opt.py:TopologyCheck`:
 - A new bond counts as formed below 1.1× the covalent-radius sum.
 - Proton transfers are reported but not counted as failures, because UMA makes the same transfers.
 
+## OrbMol-distilled version (Apache-2.0)
+
+The same model distilled from OrbMol (`orb-v3-conservative-omol`, Apache-2.0) instead of UMA, with no
+UMA-derived data or model anywhere in its pipeline. Accuracy against its own teacher matches the UMA
+student against UMA (see `REPRODUCE.md` §6): MD 100% stable at 300/600 K, optimization median 0.20 Å /
+61 meV for `orb_r1_F32L3`, 0.14 Å / 34 meV for `orb_r1_F64L3`. Weights:
+[`Autonomous-Scientific-Agents/orbmol-distill-painn-organic`](https://huggingface.co/Autonomous-Scientific-Agents/orbmol-distill-painn-organic).
+Use it exactly like the UMA model; for the polish, `source env-orb.sh` so `TeacherCalculator` uses OrbMol
+(any composition can share one instance).
+
 ## Limitations
 
 - Neutral closed-shell molecules only, at most ~40 atoms, elements listed above.

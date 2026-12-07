@@ -1,0 +1,11 @@
+# OrbMol-teacher environment (.venv-orb). Created with uv; torch from the CPU index:
+#   uv venv .venv-orb && source .venv-orb/bin/activate
+#   uv pip install -r requirements-orb.txt --extra-index-url https://download.pytorch.org/whl/cpu
+orb-models==0.7.0
+torch==2.13.0
+ase==3.30.0
+rdkit==2026.9.3
+numpy==2.5.5
+scipy==1.18.1
+huggingface_hub==1.33.0
+pytest==9.2.0

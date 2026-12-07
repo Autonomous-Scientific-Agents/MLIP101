@@ -110,8 +110,8 @@ def _student_calc():
 
 def _init_teacher():
     global _T
-    from teacher.uma import Teacher
-    _T = Teacher(threads=1)
+    from teacher.factory import make_teacher
+    _T = make_teacher()
 
 
 def _teacher_ef(Z, R):
@@ -142,8 +142,8 @@ def job_student_opt(args):
 
 def job_teacher_opt(rec):
     from ase.calculators.calculator import Calculator, all_changes
-    from teacher.uma import Teacher
-    T = Teacher(threads=1, settings="multigpu")  # fixed composition -> fast path
+    from teacher.factory import make_teacher
+    T = make_teacher(fixed_composition=True)
 
     class TC(Calculator):
         implemented_properties = ["energy", "forces"]

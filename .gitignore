@@ -5,7 +5,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 # large or regenerable artifacts (models are on Hugging Face)
-labels/
+labels
 runs/
 logs/
 hf_release/
@@ -23,3 +23,4 @@ data/pool_v2/*.log
 bench/bench_*.py
 teacher/bench_pool.py
 teacher/bench_uma.py
+hf_release_orb/

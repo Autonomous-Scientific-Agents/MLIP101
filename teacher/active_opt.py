@@ -28,7 +28,7 @@ def one_seed(smi, sid, a):
     from ase.optimize import BFGS
     from ase.calculators.calculator import Calculator, all_changes
     from student.calculator import StudentCalculator
-    from teacher.uma import Teacher
+    from teacher.factory import make_teacher
     global _S
     if "_S" not in globals():
         _S = StudentCalculator(a.main, threads=1)
@@ -37,7 +37,7 @@ def one_seed(smi, sid, a):
     if not cids:
         return []
     AllChem.MMFFOptimizeMoleculeConfs(m, maxIters=500)
-    T = Teacher(threads=1, settings="multigpu")
+    T = make_teacher(fixed_composition=True)
     rows = []
 
     class TC(Calculator):

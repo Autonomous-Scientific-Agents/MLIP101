@@ -73,14 +73,14 @@ def _work(job):
     out_path, items = job
     a = _ARGS
     from ase import Atoms
-    from teacher.uma import Teacher
+    from teacher.factory import make_teacher
     rows = []
     for smi, sid, T in items:
         try:
             sel = run_one(smi, sid, T, a)
             if not sel:
                 continue
-            Tch = Teacher(threads=1, settings="multigpu")  # fixed composition per trajectory
+            Tch = make_teacher(fixed_composition=True)  # fixed composition per trajectory
             for Z, R, temp, dis, fail, step in sel:
                 x = Atoms(numbers=Z, positions=R); x.info.update(charge=0, spin=1)
                 e, f = Tch([x])[0]

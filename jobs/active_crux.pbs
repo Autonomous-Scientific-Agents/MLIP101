@@ -7,9 +7,9 @@
 #PBS -j oe
 # Active-learning slice on one Crux node. Pass OUT, MAIN, COMMITTEE (space-separated), OFFSET, NSEEDS.
 cd "${PBS_O_WORKDIR:?submit from the repo root}"
-source env.sh
+source "${ENVSCRIPT:-env.sh}"   # env-orb.sh for the OrbMol teacher
 export TORCHINDUCTOR_CACHE_DIR=$PWD/.inductor_cache
 echo "host $(hostname) offset $OFFSET start $(date)"
 python teacher/active.py $OUT --main $MAIN --committee $COMMITTEE --offset $OFFSET --n_seeds $NSEEDS \
-  --workers ${WORKERS:-80} > logs/pbs/active_${OFFSET}.log 2>&1
+  --workers ${WORKERS:-80} > logs/pbs/active_${TAG:-}${OFFSET}.log 2>&1
 echo "done $(date)"

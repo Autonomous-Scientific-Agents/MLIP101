@@ -204,3 +204,59 @@ new check.
 
 Per-version results are in the Hugging Face repo (`manifest.json`, `models/*/eval*_summary.json`)
 and in `PLAN.md`.
+
+## 6. OrbMol teacher (Apache-2.0)
+
+The same pipeline with OrbMol (`orb-v3-conservative-omol`, Orbital Materials, Apache-2.0) as the only
+teacher. No UMA label or UMA-trained model is used at any step, so these students carry no FAIR
+Chemistry License terms. The teacher is chosen by `MLIP_TEACHER` (`teacher/factory.py`); `env-orb.sh`
+activates `.venv-orb` (`requirements-orb.txt`) and sets it.
+
+```bash
+source env-orb.sh
+# Labels: same scripts and seeds as section 2, new output dirs
+python teacher/label.py data/pool_v2/madcore_organic.npz labels/orb_madcore --workers 200
+for o in $(seq 0 1000 19000); do
+  qsub -A <allocation> -N os$o -v OFFSET=$o,NSEEDS=1000,OUT=labels/orb_chembl_opt,TAG=orb_,ENVSCRIPT=env-orb.sh,WORKERS=128 jobs/sample_crux.pbs
+done
+# Round 0: pack + train (jobs/orb_r0_chain.sh does both)
+python data/pack.py labels/packed_orb_r0 labels/orb_madcore labels/orb_chembl_opt   # names -> madcore, chembl_opt
+# Committee for MD active learning (Orb-trained only), on PBS with jobs/train_crux.pbs:
+#   orb_r0_F64L3:   --F 64 --epochs 4  (+ round-0 args)
+#   orb_r0s1_F32L3: --F 32 --epochs 5 --seed 1
+# Active learning, one round: MD (seeds 20,000-29,999) and optimization with 20 OrbMol steps (30,000-39,999)
+ALLOC=<allocation> jobs/orb_al_submit.sh
+# Round 1
+python data/pack.py labels/packed_orb_r1 labels/orb_madcore labels/orb_chembl_opt labels/orb_al_md labels/orb_al_opt
+#   names -> madcore, chembl_opt, al_md, al_opt
+jobs/orb_r1_train_local.sh                         # F32, 10 epochs
+# F64: train_crux.pbs, same args with --F 64 --epochs 8
+```
+
+| Version | Training args (all: `--layers 3 --rbf 16 --rc 5.0 --bs 32 --lr 0.001 --wE 100 --wF 10 --f0 1.0 --eval_every 2000 --ema 0.999`) |
+|---|---|
+| orb_r0_F32L3 | `--packed labels/packed_orb_r0 --F 32 --epochs 10 --src_weights 0.15 0.85` |
+| **orb_r1_F32L3** | `--packed labels/packed_orb_r1 --F 32 --epochs 10 --src_weights 0.08 0.42 0.20 0.30` |
+| orb_r1_F64L3 | as orb_r1_F32L3 with `--F 64 --epochs 8` |
+
+The benchmark uses the untouched seeds 49,200–49,399, and no student-MD frames are put back into training,
+so there is no benchmark contamination:
+
+```bash
+source env-orb.sh
+python eval/md_opt.py runs/orb_r1_F32L3/best.pt runs/orb_r1_F32L3/eval_clean --first 49200 --n 200 --md_ps 10 --workers 64 --teacher_workers 24
+python eval/polish.py runs/orb_r1_F32L3/best.pt runs/orb_r1_F32L3/polish_clean --first 49200 --n 100
+```
+
+Each student is measured against its own teacher:
+
+| | orb_r0 F32 | **orb_r1 F32** | orb_r1 F64 | UMA r3 F32 |
+|---|---|---|---|---|
+| MD stable, 10 ps at 300 K / 600 K | 100 / 100% | 100 / 100% | 100 / 100% | 100 / 100% |
+| Force MAE on its own MD frames (meV/Å) | 273 | 136 | 93 | 135 |
+| Opt., median heavy-atom RMSD (Å) | 0.231 | 0.203 | 0.143 | 0.200 |
+| Opt., median energy above teacher minimum (meV) | 169 | 61 | 34 | 66 |
+| + 10 Hessian-seeded teacher steps (RMSD / dE) | | 0.071 Å / 1.1 meV | | 0.064 Å / 0.8 meV |
+| Energy + forces, 1 core, 21 atoms | 1.03 ms | 1.03 ms | 1.76 ms | 1.03 ms |
+
+One active-learning round brought the OrbMol student to the accuracy UMA reached in three.

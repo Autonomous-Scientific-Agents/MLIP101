@@ -178,3 +178,58 @@
   1000 K stability vs UMA with the new check; smaller-overhead MD integrator (ASE adds ~0.5 ms/step).
 - 2026-11-16: pushed hf_release/ (9 versions, code, manifest, FAIR Chemistry License) to private HF repo Autonomous-Scientific-Agents/uma-distill-painn-organic (commit 6236330); verified download, checksums, inference.
 - 2026-11-16: clean re-benchmark r3 F32 on seeds 49,200-49,399 (benchmark set was in training via md_frames): MD 100/100%, Fmd 135, RMSD 0.20/0.64, dE 66/232 -> no material contamination effect.
+
+### 2026-12-06 — Second teacher: OrbMol (Apache-2.0)
+- Choice: Eastman, Pretti, Markland, arXiv:2601.16331 (15 pretrained MLIPs, SPICE test set, conformer energy MAE):
+  UMA-m-1.1 0.53, UMA-s-1.1 0.61, **Orb-v3-omol 0.70**, MACE-OMOL-0 0.90 (not permissive), Egret-1 1.70, AIMNet2 2.55 kcal/mol.
+  Orb-v3-conservative-omol (OrbMol) = most accurate with an Apache-2.0 license (package metadata confirmed).
+  Wiggle150 (AceFF paper): OrbMol 0.89 vs UMA-s-1.2 0.92 kcal/mol. orbmol-v2 exists (Apache-2.0) but has no independent benchmarks yet.
+- CPU cost: ~290 ms per 21-atom call, 1 thread (float32-high = same labels, no CPU speedup).
+- OrbMol vs UMA on 4 MMFF geometries: force MAE 0.6-7 meV/A, energies within 7 meV -> teachers agree far better than
+  the student fits either (74 meV/A). Expect similar student accuracy; the gain is a clean Apache-2.0 provenance.
+- Clean provenance: no UMA-generated geometries. MAD-CORE relabeled (labels/orb_madcore); ChEMBL seeds 0-19,999
+  resampled with OrbMol optimizations (labels/orb_chembl_opt, 20 Crux jobs); AL to follow with Orb-trained students.
+- Code: teacher/orb.py, teacher/factory.py (MLIP_TEACHER env var, default UMA), env-orb.sh (.venv-orb, orb-models 0.7.0),
+  PBS scripts take ENVSCRIPT / OUT / TAG.
+- 05:19: orb_madcore 1140/1140 chunks (292k). Orb sampling 15/20 jobs done (~124k frames per 1,000 seeds, ~85 frames/s
+  per node with 128 workers). os4000-7000 and os17000 were terminated by the scheduler after 1.5-2.5 min (exit 143,
+  35-66 GB of 250 GB used; four at the same moment) -> resubmitted.
+- `jobs/orb_r0_chain.sh`: waits for sampling, packs `labels/packed_orb_r0`, trains `runs/orb_r0_F32L3` (r3 recipe,
+  src weights madcore 0.15 / chembl 0.85).
+- os4000 killed twice (100 GB). Cause: sample.py builds a teacher per seed; each OrbTeacher leaks ~65 MB (measured). Fix: factory caches one Orb instance per process. Resubmitted.
+
+### 2026-12-06 — OrbMol round 0 done; AL launched
+- Sampling 2000/2000 chunks (os4000 fixed by the Orb teacher cache). Pack `labels/packed_orb_r0`: 2,518,894 structures
+  (madcore 141,739, chembl_opt 2,377,155).
+- `runs/orb_r0_F32L3` (r3 recipe, 10 epochs, 3.7 h local): val chembl_opt F 72.3 meV/A, E 5.4 meV/atom; madcore F 457.
+  (UMA r1 F32 on the same kind of data: 75.6 / 5.7 / 456.) Benchmark vs OrbMol on clean seeds: `runs/orb_r0_F32L3/eval_clean`.
+- Opt AL (`labels/orb_al_opt`, main orb_r0 F32, 20 OrbMol steps, `--n_teacher 20`): jobs oao30000..oao38500 (500 seeds each).
+  Offsets 39000 and 39500 still to submit (per-project queue limit).
+- Orb-only MD-AL committee training on Crux: `runs/orb_r0_F64L3` (4 epochs), `runs/orb_r0s1_F32L3` (seed 1, 5 epochs).
+  No UMA-derived model is used anywhere in the Orb pipeline.
+- orb_r0 F32 benchmark vs OrbMol (clean seeds 49200-49399, 200 mols): MD stable 100%/100% (300/600 K), proton transfer 1%/2%;
+  force MAE on own MD frames 273 meV/A; opt RMSD median 0.231 A (p90 0.70), OrbMol dE at student min 169 meV (p90 674),
+  OrbMol fmax there 0.58 eV/A. Same stage as UMA r0/r1 (MD-frame F 252/209, RMSD 0.30/0.22, dE 309/123); AL should close
+  the gap to UMA r3 (135, 0.20, 66). Latency identical to r3 F32 (1.03 ms @ 21 atoms); the 77 ms/opt-step in the summary
+  is node contention from the 24 teacher workers, not the model.
+- 12-06 evening: committee trained (Crux): orb_r0_F64L3 chembl F 65.9 meV/A, E 4.95; orb_r0s1_F32L3 (5 ep) 84.5 / 6.38.
+  Opt AL: 14/18 slices complete (~24.5k frames each); oao30500/36500/37500/38500 killed by PBS at ~2 min (exit 143,
+  74 GB; one node twice). Resubmitted with WORKERS=96 + 39000/39500 and MD AL (`labels/orb_al_md`, seeds 20000-29999,
+  20 x 500, committee orb_r0_F64L3 + orb_r0s1_F32L3) via `jobs/orb_al_submit.sh` (retries on queue limit).
+  PBS logs now tagged: logs/pbs/active[_opt]_orb_<offset>.log (old UMA logs kept).
+
+### 2026-12-07 — OrbMol round 1
+- AL complete: `labels/orb_al_md` 2000 chunks, 87,297 frames (20 x 500 seeds 20000-29999, ~4.36k frames/slice);
+  `labels/orb_al_opt` 2000 chunks, 491,297 frames (seeds 30000-39999, 20 OrbMol steps).
+- Home quota (50 GB hard) hit while packing. Moved `labels/` to the project Eagle space (`/eagle/<project>/$USER/mlip-distill/labels`)
+  (rsync + file-list/size check), symlinked back. Home 37.6 GB after.
+- `labels/packed_orb_r1`: 3,097,488 structures (madcore 141,739 / chembl_opt 2,377,155 / al_md 87,297 / al_opt 491,297),
+  weights 0.08/0.42/0.20/0.30. No student-MD frames from benchmark seeds (avoids the r1-r3 contamination).
+- Training: `runs/orb_r1_F32L3` local (10 epochs, `jobs/orb_r1_train_local.sh`); `runs/orb_r1_F64L3` Crux (8 epochs, job orb1_F64).
+- orb_r1 F32 benchmark vs OrbMol (clean seeds 49200-49399): MD 100/100%, PT 0/1%; F on own MD frames 136 meV/A;
+  opt RMSD 0.203 A (p90 0.62); OrbMol dE at student min 61 meV (p90 248); fmax 0.44. Matches UMA r3 F32 vs UMA
+  (135, 0.200, 66, p90 232) after ONE AL round (UMA needed three). Val: chembl F 75.8, al_md 208, al_opt 59.6.
+- orb_r1 F32 polish vs OrbMol (100 clean mols, OrbMol-only opt median 88 steps): Hessian-seeded polish 5/10/20 steps ->
+  dE median 9.4/1.1/0.0 meV, RMSD 0.15/0.071/0.036 A; 80% converge in 40 steps, median 15. Same as UMA r3 F32 + UMA polish.
+- orb_r1 F64 (Crux, 8 ep, 9.3 h): val F chembl 53.8, al_md 152.8, al_opt 43.4, madcore 396 meV/A. Benchmark: runs/orb_r1_F64L3/eval_clean.
+- orb_r1 F64 benchmark vs OrbMol (clean): MD 100/100%, F on own MD frames 93 meV/A, opt RMSD 0.143 (p90 0.53), dE 34 meV (p90 147).
