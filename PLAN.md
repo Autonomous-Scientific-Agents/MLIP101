@@ -233,3 +233,5 @@
   dE median 9.4/1.1/0.0 meV, RMSD 0.15/0.071/0.036 A; 80% converge in 40 steps, median 15. Same as UMA r3 F32 + UMA polish.
 - orb_r1 F64 (Crux, 8 ep, 9.3 h): val F chembl 53.8, al_md 152.8, al_opt 43.4, madcore 396 meV/A. Benchmark: runs/orb_r1_F64L3/eval_clean.
 - orb_r1 F64 benchmark vs OrbMol (clean): MD 100/100%, F on own MD frames 93 meV/A, opt RMSD 0.143 (p90 0.53), dE 34 meV (p90 147).
+- Released (private): HF Autonomous-Scientific-Agents/orbmol-distill-painn-organic (5 versions, Apache-2.0 tag + NOTICE;
+  license choice pending user confirmation). GitHub MLIP101 commit f646664 (OrbMol pipeline, REPRODUCE §6).
